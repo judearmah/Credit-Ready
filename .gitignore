@@ -10,6 +10,8 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+# FrontEnd/.env.production holds only the public API URL (not a secret)
+!FrontEnd/.env.production
 
 # Logs
 logs/
