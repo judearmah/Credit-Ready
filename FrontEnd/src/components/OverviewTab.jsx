@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowDownRight,
+  X,
 } from 'lucide-react';
 import { formatCurrency, formatCurrencyExact } from '../api';
 import { SpendingDonutChart, MonthlyCashFlowChart } from './Charts';
@@ -21,6 +22,12 @@ export default function OverviewTab({ dashboard, onNavigate }) {
 
   const [mixMode, setMixMode] = useState('expense');
   const [activeCat, setActiveCat] = useState(null);
+  const [setupDismissed, setSetupDismissed] = useState(false);
+
+  // New accounts start with 0/0 — prompt until both are set in Settings.
+  const needsSetup =
+    Number(profile.startingCashBalance || 0) === 0 &&
+    Number(profile.targetLoanAmount || 0) === 0;
 
   const breakdownItems =
     mixMode === 'expense'
@@ -33,6 +40,33 @@ export default function OverviewTab({ dashboard, onNavigate }) {
 
   return (
     <div className="bento-stack">
+      {needsSetup && !setupDismissed && (
+        <div className="setup-banner">
+          <div>
+            <strong>Finish setting up your workspace:</strong> Enter your starting cash
+            balance and target loan amount in Settings so your Cash Balance and credit
+            score are calculated correctly from day one.
+          </div>
+          <div className="btn-row">
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => onNavigate('settings')}
+            >
+              Go to Settings <ArrowRight size={13} />
+            </button>
+            <button
+              type="button"
+              className="btn-icon-danger"
+              title="Dismiss"
+              aria-label="Dismiss setup notification"
+              onClick={() => setSetupDismissed(true)}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Row 1: 4-Card KPI Strip matching the template */}
       <div className="template-kpi-grid">
         {/* Dark Hero Balance / Net Cash Card */}
