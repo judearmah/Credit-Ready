@@ -20,6 +20,8 @@ export default function ProfileTab({ dashboard, onUpdateProfile, busy }) {
     e.preventDefault();
     await onUpdateProfile({
       ...form,
+      // Registration number is managed on the Business Verification page only.
+      registrationNumber: profile.registrationNumber,
       yearsInOperation: Number(form.yearsInOperation) || 0,
       employees: Number(form.employees) || 0,
       targetLoanAmount: Number(form.targetLoanAmount) || 0,
@@ -80,11 +82,16 @@ export default function ProfileTab({ dashboard, onUpdateProfile, busy }) {
                 Registration No.
                 <input
                   type="text"
-                  value={form.registrationNumber || ''}
-                  onChange={(e) =>
-                    setForm({ ...form, registrationNumber: e.target.value })
+                  value={
+                    profile.registrationNumber === 'PENDING'
+                      ? ''
+                      : profile.registrationNumber || ''
                   }
+                  disabled
+                  readOnly
+                  title="Set on the Business Verification page"
                 />
+                <span className="muted-text">Set during Business Verification</span>
               </label>
               <label>
                 Years in Operation

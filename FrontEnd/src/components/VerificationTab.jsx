@@ -152,9 +152,6 @@ export default function VerificationTab({ dashboard, onSubmitVerification, busy 
           </div>
 
           <div className="form-actions">
-            <span className="muted-text">
-              Ghana Card format: <code>GHA-123456789-0</code>
-            </span>
             <button type="submit" className="btn btn-green btn-sm" disabled={busy}>
               {busy ? 'Verifying...' : 'Verify & Save Business Details'}
             </button>

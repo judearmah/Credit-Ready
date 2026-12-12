@@ -71,7 +71,8 @@ router.put('/profile', async (req, res) => {
     const allowed = [
       'businessName',
       'industry',
-      'registrationNumber',
+      // registrationNumber intentionally excluded: it can only be set via
+      // POST /verification/submit (Business Verification page).
       'yearsInOperation',
       'employees',
       'targetLoanAmount',
