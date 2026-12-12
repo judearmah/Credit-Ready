@@ -7,6 +7,8 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Eye,
+  FileText,
 } from 'lucide-react';
 import { api, formatCurrency } from '../api';
 
@@ -18,6 +20,8 @@ export default function AdminPage({ onNotify }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [notesMap, setNotesMap] = useState({});
+  const [docsByBiz, setDocsByBiz] = useState({});
+  const [docsOpen, setDocsOpen] = useState({});
 
   async function fetchBusinesses() {
     try {
@@ -123,6 +127,39 @@ export default function AdminPage({ onNotify }) {
       }
     } catch (err) {
       setError(err.message || 'Failed to delete account.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function loadDocs(profileId) {
+    try {
+      setBusyId(`docs:${profileId}`);
+      setError('');
+      const docs = await api.adminGetBusinessDocuments(profileId);
+      setDocsByBiz((prev) => ({ ...prev, [profileId]: docs }));
+    } catch (err) {
+      setError(err.message || 'Failed to load documents.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function handleDocReview(profileId, doc, status) {
+    try {
+      setBusyId(`doc:${doc.id}`);
+      setError('');
+      await api.adminReviewDocument(doc.id, { status });
+      await loadDocs(profileId);
+      if (onNotify) {
+        onNotify(
+          status === 'verified'
+            ? `${doc.docCategory} marked Verified`
+            : `${doc.docCategory} marked Rejected`
+        );
+      }
+    } catch (err) {
+      setError(err.message || 'Document review failed.');
     } finally {
       setBusyId('');
     }
@@ -335,6 +372,104 @@ export default function AdminPage({ onNotify }) {
                         <Trash2 size={14} /> Delete Account
                       </button>
                     </div>
+                  </div>
+
+                  <div className="admin-docs-section">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        const open = !docsOpen[biz.id];
+                        setDocsOpen((prev) => ({ ...prev, [biz.id]: open }));
+                        if (open && !docsByBiz[biz.id]) loadDocs(biz.id);
+                      }}
+                    >
+                      <Eye size={13} /> Verification Documents
+                      {docsByBiz[biz.id] ? ` (${docsByBiz[biz.id].length})` : ''}
+                    </button>
+
+                    {docsOpen[biz.id] && (
+                      <div className="admin-docs-wrap">
+                        {busyId === `docs:${biz.id}` ? (
+                          <p className="muted-text">Loading documents...</p>
+                        ) : !docsByBiz[biz.id]?.length ? (
+                          <p className="muted-text">No documents uploaded yet.</p>
+                        ) : (
+                          <div className="admin-docs-grid">
+                            {docsByBiz[biz.id].map((doc) => {
+                              const isImage = doc.content && (doc.fileType || '').startsWith('image/');
+                              return (
+                                <div key={doc.id} className="admin-doc-card">
+                                  {isImage ? (
+                                    <a href={doc.content} target="_blank" rel="noreferrer" title="View full picture">
+                                      <img className="admin-doc-thumb" src={doc.content} alt={doc.docCategory} />
+                                    </a>
+                                  ) : (
+                                    <div className="admin-doc-fileicon">
+                                      <FileText size={28} />
+                                    </div>
+                                  )}
+                                  <div className="admin-doc-meta">
+                                    <strong>{doc.docCategory}</strong>
+                                    <span className="muted-text" title={doc.fileName}>
+                                      {doc.fileName}
+                                    </span>
+                                    <span className="muted-text">
+                                      {doc.uploadedAt
+                                        ? new Date(doc.uploadedAt).toLocaleDateString()
+                                        : ''}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className={`badge ${
+                                      doc.status === 'verified'
+                                        ? 'badge-emerald'
+                                        : doc.status === 'rejected'
+                                        ? 'badge-rose'
+                                        : 'badge-amber'
+                                    }`}
+                                  >
+                                    {doc.status === 'verified'
+                                      ? 'VERIFIED'
+                                      : doc.status === 'rejected'
+                                      ? 'REJECTED'
+                                      : 'PENDING'}
+                                  </span>
+                                  <div className="btn-row">
+                                    {doc.content && (
+                                      <a
+                                        className="btn btn-secondary btn-sm"
+                                        href={doc.content}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        <Eye size={13} /> View
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="btn btn-green btn-sm"
+                                      disabled={busyId === `doc:${doc.id}`}
+                                      onClick={() => handleDocReview(biz.id, doc, 'verified')}
+                                    >
+                                      <CheckCircle2 size={13} /> Verify
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-sm"
+                                      disabled={busyId === `doc:${doc.id}`}
+                                      onClick={() => handleDocReview(biz.id, doc, 'rejected')}
+                                    >
+                                      <XCircle size={13} /> Reject
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

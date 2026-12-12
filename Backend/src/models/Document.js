@@ -24,10 +24,12 @@ const documentSchema = new mongoose.Schema(
     fileType: { type: String, default: 'text/plain' },
     fileSize: { type: Number, default: 0 },
     docCategory: { type: String, default: 'Bank Statement', trim: true },
+    // Stored file payload as a data URL (used for verification picture uploads).
+    content: { type: String, default: '' },
     uploadedAt: { type: Date, default: Date.now },
     status: {
       type: String,
-      enum: ['extracted', 'verified'],
+      enum: ['pending', 'extracted', 'verified', 'rejected'],
       default: 'extracted',
     },
     importedCount: { type: Number, default: 0 },

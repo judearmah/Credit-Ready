@@ -512,6 +512,18 @@ export default function App() {
                     'Business verification details saved'
                   )
                 }
+                onUploadVerificationDocument={(payload) =>
+                  runAction(
+                    () => api.uploadVerificationDocument(payload),
+                    'Document uploaded for verification'
+                  )
+                }
+                onDeleteVerificationDocument={(id) =>
+                  runAction(
+                    () => api.deleteVerificationDocument(id),
+                    'Document removed'
+                  )
+                }
               />
             )}
             {activeTab === 'settings' && (

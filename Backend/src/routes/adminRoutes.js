@@ -115,4 +115,40 @@ router.delete('/businesses/:profileId', async (req, res) => {
   }
 });
 
+router.get('/businesses/:profileId/documents', async (req, res) => {
+  try {
+    const profile = await BusinessProfile.findById(req.params.profileId);
+    if (!profile) {
+      return res.status(404).json({ error: 'Business profile not found.' });
+    }
+    const docs = await Document.find({ user: profile.user }).sort({
+      uploadedAt: -1,
+      createdAt: -1,
+    });
+    res.json(docs.map((d) => d.toJSON()));
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load documents.' });
+  }
+});
+
+router.put('/documents/:docId/review', async (req, res) => {
+  try {
+    const { status } = req.body || {};
+    if (!['verified', 'rejected', 'pending'].includes(status)) {
+      return res
+        .status(400)
+        .json({ error: 'status must be verified, rejected, or pending.' });
+    }
+    const doc = await Document.findById(req.params.docId);
+    if (!doc) {
+      return res.status(404).json({ error: 'Document not found.' });
+    }
+    doc.status = status;
+    await doc.save();
+    res.json(doc.toJSON());
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Failed to review document.' });
+  }
+});
+
 module.exports = router;

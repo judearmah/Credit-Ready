@@ -10,6 +10,24 @@ const router = express.Router();
 
 router.use(requireAuth);
 
+// Attachment payloads arrive as data URLs; cap stored size (~6MB file).
+const MAX_DATA_URL_CHARS = 8_000_000;
+
+function sanitizeAttachment(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const fileName = String(raw.fileName || '').trim();
+  if (!fileName) return null;
+  return {
+    fileName: fileName.slice(0, 200),
+    fileType: String(raw.fileType || '').slice(0, 100),
+    fileSize: Number(raw.fileSize) || 0,
+    content:
+      typeof raw.content === 'string' && raw.content.length <= MAX_DATA_URL_CHARS
+        ? raw.content
+        : '',
+  };
+}
+
 async function buildDashboardPayload(user) {
   let profileDoc = await BusinessProfile.findOne({ user: user._id });
   if (!profileDoc) {
@@ -173,6 +191,62 @@ router.post('/verification/submit', async (req, res) => {
   }
 });
 
+/* ---------------- Verification Documents (pictures for admin review) ---------------- */
+
+const VERIFICATION_DOC_CATEGORIES = [
+  'Business Registration Certificate',
+  '6-Month Bank Statement',
+  'Tax Return',
+];
+
+router.post('/verification/documents', async (req, res) => {
+  try {
+    const { docCategory, fileName, fileType, fileSize, content } = req.body || {};
+    if (!VERIFICATION_DOC_CATEGORIES.includes(docCategory)) {
+      return res.status(400).json({ error: 'Invalid verification document type.' });
+    }
+    if (!fileName || typeof content !== 'string' || !content) {
+      return res.status(400).json({ error: 'A picture/document file is required.' });
+    }
+    if (content.length > MAX_DATA_URL_CHARS) {
+      return res
+        .status(400)
+        .json({ error: 'File is too large. Please upload a smaller picture (max ~5MB).' });
+    }
+
+    // One active document per slot — uploading replaces the previous picture.
+    await Document.deleteMany({ user: req.user._id, docCategory });
+
+    await Document.create({
+      user: req.user._id,
+      fileName: String(fileName).slice(0, 200),
+      fileType: fileType || 'image/jpeg',
+      fileSize: Number(fileSize) || 0,
+      docCategory,
+      content,
+      uploadedAt: new Date(),
+      status: 'pending',
+    });
+
+    res.status(201).json(await buildDashboardPayload(req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Failed to upload document.' });
+  }
+});
+
+router.delete('/verification/documents/:id', async (req, res) => {
+  try {
+    const deleted = await Document.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+    if (!deleted) return res.status(404).json({ error: 'Document not found.' });
+    res.json(await buildDashboardPayload(req.user));
+  } catch {
+    res.status(404).json({ error: 'Document not found.' });
+  }
+});
+
 /* ---------------- Financial Records CRUD ---------------- */
 
 router.get('/records', async (req, res) => {
@@ -202,7 +276,7 @@ router.get('/records/:id', async (req, res) => {
 
 router.post('/records', async (req, res) => {
   try {
-    const { date, type, category, description, amount, source, verified } = req.body || {};
+    const { date, type, category, description, amount, source, verified, attachment } = req.body || {};
     if (!date || !type || !description || amount === undefined) {
       return res.status(400).json({ error: 'date, type, description, and amount are required.' });
     }
@@ -220,6 +294,7 @@ router.post('/records', async (req, res) => {
       amount: Math.round(numericAmount * 100) / 100,
       source: source || 'Manual Entry',
       verified: Boolean(verified),
+      attachment: sanitizeAttachment(attachment),
     });
 
     res.status(201).json(await buildDashboardPayload(req.user));
@@ -253,6 +328,9 @@ router.put('/records/:id', async (req, res) => {
     }
     if (req.body.source !== undefined) existing.source = req.body.source;
     if (req.body.verified !== undefined) existing.verified = Boolean(req.body.verified);
+    if (req.body.attachment !== undefined) {
+      existing.attachment = sanitizeAttachment(req.body.attachment);
+    }
 
     await existing.save();
     res.json(await buildDashboardPayload(req.user));

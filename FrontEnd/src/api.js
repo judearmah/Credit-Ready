@@ -78,6 +78,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  uploadVerificationDocument: (payload) =>
+    request('/api/verification/documents', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteVerificationDocument: (id) =>
+    request(`/api/verification/documents/${id}`, {
+      method: 'DELETE',
+    }),
 
   // Records CRUD
   createRecord: (record) =>
@@ -107,6 +116,13 @@ export const api = {
   adminDeleteBusiness: (profileId) =>
     request(`/api/admin/businesses/${profileId}`, {
       method: 'DELETE',
+    }),
+  adminGetBusinessDocuments: (profileId) =>
+    request(`/api/admin/businesses/${profileId}/documents`),
+  adminReviewDocument: (docId, payload) =>
+    request(`/api/admin/documents/${docId}/review`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     }),
 };
 
