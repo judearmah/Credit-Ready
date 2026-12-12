@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { User, Globe, Lock, SlidersHorizontal } from 'lucide-react';
+import PasswordInput from './PasswordInput';
 
 export default function SettingsTab({
   dashboard,
@@ -142,19 +143,18 @@ export default function SettingsTab({
           <form className="settings-form" onSubmit={handlePasswordSubmit}>
             <label>
               Current Password
-              <input
-                type="password"
+              <PasswordInput
                 value={passwordForm.currentPassword}
                 onChange={(e) =>
                   setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
                 }
                 required
+                autoComplete="current-password"
               />
             </label>
             <label>
               New Password
-              <input
-                type="password"
+              <PasswordInput
                 placeholder="Minimum 6 characters"
                 value={passwordForm.newPassword}
                 onChange={(e) =>
@@ -162,18 +162,19 @@ export default function SettingsTab({
                 }
                 minLength={6}
                 required
+                autoComplete="new-password"
               />
             </label>
             <label>
               Confirm New Password
-              <input
-                type="password"
+              <PasswordInput
                 value={passwordForm.confirmPassword}
                 onChange={(e) =>
                   setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
                 }
                 minLength={6}
                 required
+                autoComplete="new-password"
               />
             </label>
             <div className="settings-actions">

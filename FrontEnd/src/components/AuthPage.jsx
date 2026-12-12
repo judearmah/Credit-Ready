@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordInput from './PasswordInput';
 
 export default function AuthPage({
   initialMode = 'login',
@@ -103,13 +104,13 @@ export default function AuthPage({
 
             <label>
               Password
-              <input
-                type="password"
+              <PasswordInput
                 placeholder={mode === 'register' ? 'Minimum 6 characters' : 'Enter your password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 minLength={6}
                 required
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               />
             </label>
 
