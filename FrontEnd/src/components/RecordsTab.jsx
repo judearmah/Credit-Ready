@@ -5,6 +5,7 @@ import { formatCurrencyExact } from '../api';
 const CATEGORIES = [
   'Wholesale Sales',
   'Retail & Online',
+  'Cash Sales',
   'Operating Revenue',
   'Inventory & COGS',
   'Payroll',
